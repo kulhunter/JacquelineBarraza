@@ -4,3 +4,7 @@
 .builder:empty{display:none}.builder{padding-top:10px}.builder .field,.builder-list{margin-bottom:9px}.builder .opened{margin:7px 0;padding:10px}.builder fieldset{margin-bottom:7px}.builder-choice .btn{margin-bottom:7px}.builder-list h3{margin:10px 0 3px;color:var(--rose);font-size:1.2rem}.builder-list .stack{margin:5px 0 8px}
 
 #final-check:focus{outline:2px solid var(--rose);outline-offset:5px}.validation-url{text-decoration:underline;text-underline-offset:2px}
+
+.sample-clip{margin:12px 0 16px}
+.sample-video{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#111216}
+.sample-clip figcaption{margin-top:6px;font-size:.85rem}

@@ -11,6 +11,11 @@ import { createState, handleStudio } from './studio.mjs';
 const ROOT=dirname(fileURLToPath(import.meta.url));
 const API='/api/estudio/';
 const LIMIT=1024*1024;
+const DEMO_MEDIA=new Map([
+  ['/demo-media/consulta-objetivos.mp4','consulta-objetivos.mp4'],
+  ['/demo-media/privacidad-fotos.mp4','privacidad-fotos.mp4'],
+]);
+
 const CSP="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'";
 const MIME=new Map([
   ['.html','text/html; charset=utf-8'],['.css','text/css; charset=utf-8'],['.js','text/javascript; charset=utf-8'],
@@ -62,6 +67,30 @@ async function collect(req) {
     chunks.push(chunk);
   }
   return Buffer.concat(chunks,total);
+}
+async function serveDemoMedia(req,out,file) {
+  const path=join(ROOT,'demo-media',file), info=await stat(path), size=info.size;
+  let start=0,end=size-1;
+  const headers={'Content-Type':'video/mp4','Accept-Ranges':'bytes','Cache-Control':'no-store'};
+  let status=200;
+  // iOS media probes with Range requests before enabling native controls.
+  if(req.headers.range!==undefined){
+    const m=/^bytes=(\d{0,16})-(\d{0,16})$/.exec(req.headers.range);
+    const a=m?.[1],b=m?.[2];
+    if(m&&(a||b)){
+      if(a){start=Number(a);end=b?Math.min(size-1,Number(b)):size-1;}
+      else{start=Math.max(0,size-Number(b));}
+    }
+    if(!m||(!a&&!b)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
+      (a&&Number(a)>size-1)||start>end){
+      out.writeHead(416,{...headers,'Content-Range':'bytes */'+size,'Content-Length':0});out.end();return;
+    }
+    status=206;
+    headers['Content-Range']='bytes '+start+'-'+end+'/'+size;
+  }
+  out.writeHead(status,{...headers,'Content-Length':end-start+1});
+  if(req.method==='HEAD'){out.end();return;}
+  await pipeline(createReadStream(path,{start,end}),out);
 }
 function stateManager(path,initial) {
   let active=initial, queue=Promise.resolve();
@@ -135,6 +164,7 @@ export async function startLocal({
         return;
       }
       if(req.method!=='GET'&&req.method!=='HEAD')return fail(out,405,'Método no permitido.');
+      if(DEMO_MEDIA.has(currentPath))return await serveDemoMedia(req,out,DEMO_MEDIA.get(currentPath));
       const wanted=ROUTES.get(currentPath)??currentPath;
       const decoded=decodeURIComponent(wanted);
       if(decoded.includes('\\')||decoded.includes('\0')||decoded.split('/').slice(1).some(part=>part.startsWith('.')))

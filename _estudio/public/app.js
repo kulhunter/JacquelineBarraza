@@ -380,6 +380,17 @@ function diplomaView(c,token){
  const d=add(e('section','diploma'),e('p','eyebrow',cert.demo?'Muestra · sin validez profesional':'Jacqueline Barraza · Academia'),e('h3','','Diploma de aprobación'),e('p','amount',cert.displayName),e('p','',cert.courseTitle),e('p','muted','Código de validación: '+String(cert.serial||'')),e('p','muted',when(cert.issuedAt)),add(e('p','muted'),e('span','','Comprueba el código en '),verifiedOn));
  return add(p,d,add(e('div','actions no-print'),btn('Imprimir diploma',()=>window.print()),copyAction(cert.serial,'Copiar código de validación')),e('p','muted','El diploma solo aparece en tu cuenta. La consulta pública no muestra tu nombre ni el documento.'));
 }
+const demoClips=new Map([
+ ['consulta-objetivos','/demo-media/consulta-objetivos.mp4'],
+ ['privacidad-fotos','/demo-media/privacidad-fotos.mp4'],
+]);
+function playableDemo(course,lesson){
+ if(!localPortal||!course.demo||course.id!=='demo-consulta'||!demoClips.has(lesson.id))return null;
+ const video=e('video','sample-video');video.controls=true;video.playsInline=true;
+ video.preload='metadata';video.src=demoClips.get(lesson.id);
+ video.setAttribute('aria-label',lesson.title+' · video de muestra sin audio');
+ return add(e('figure','sample-clip'),video,e('figcaption','muted','Video de muestra sin audio. La lección escrita está arriba.'));
+}
 function displayLearner(c,token,result){
  if(!c||readHash()[0]!=='alumno')return;
  const count=(c.modules||[]).filter(x=>x.passed).length,total=c.modules?.length||0;
@@ -396,6 +407,7 @@ function displayLearner(c,token,result){
     else{
      if(l.body)d.append(e('p','',l.body));const video=safeExternal(l.mediaUrl);
      if(video){const a=link('Ver material de la lección',video);a.target='_blank';a.rel='noopener noreferrer';d.append(a);}
+     else add(d,playableDemo(c,l));
      if(!l.completed){d.open=true;d.append(onceButton('Marcar lección como completada',async()=>{const r=await api('/learner/lesson',{data:{lessonId:l.id},token});displayLearner(r.course,token);},'btn'));}
     }
     section.append(d);
