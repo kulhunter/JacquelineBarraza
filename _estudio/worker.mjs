@@ -145,6 +145,10 @@ export default {
         return wrapped;
       }
       if(req.method!=='GET'&&req.method!=='HEAD')return secure(jsonError(405,'Método no permitido.'),env);
+      if ((path==='/estudio/admin'||path==='/estudio/admin/')&&!await isAccessAdmin(req,env)) {
+        const denial=jsonError(401,'Acceso administrativo no autorizado.');
+        return secure(req.method==='HEAD'?new Response(null,{status:denial.status,headers:denial.headers}):denial,env,true);
+      }
       if(htmlRoutes.has(path))url.pathname=htmlRoutes.get(path);
       return secure(await env.ASSETS.fetch(new Request(url, {method:req.method})),env,path==='/index.html'||path==='/estudio'||path.startsWith('/estudio/')||path.startsWith('/codigos-de-validacion')||path==='/index.html');
     } catch {
