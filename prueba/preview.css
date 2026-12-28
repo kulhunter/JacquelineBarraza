@@ -1,0 +1,5 @@
+.preview-banner{display:block;background:#432835;color:#fff9f2;text-align:center;padding:.6rem 1rem}
+.preview-banner p{margin:0;font:600 .9rem/1.4 system-ui,sans-serif}
+.preview-main{padding-block:clamp(2rem,7vw,5rem);min-height:65vh}.preview-main .lead{max-width:60ch}
+.preview-section,.preview-cards{margin-top:2rem}.preview-card h2{font-size:clamp(1.5rem,3vw,2.2rem)}
+.preview-footer{display:flex;flex-wrap:wrap;gap:1rem;padding-block:1rem}.preview-footer a{min-height:2.7rem}
