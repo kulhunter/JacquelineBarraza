@@ -112,3 +112,72 @@ test('Chilean civil time validated without browser offset assumptions',()=>{
  assert.throws(()=>localToISO('2027-02-30T13:00'));
  assert.throws(()=>localToISO('2027-01-05T14:00-03:00'));
 });
+
+test('acceptance: paid 20-chapter curriculum, three final attempts, private diploma and public verification',async()=>{
+ const {call,state}=harness(false);
+ const priceCLP=49000, id='curso-aceptacion';
+ const person={name:'Alumna ficticia para control de calidad',email:'qa@example.test',courseId:id};
+ const modules=Array.from({length:20},(_,i)=>({
+  id:'mod-'+i,title:'Capítulo '+(i+1),
+  lessons:[{id:'video-'+i,title:'Video '+(i+1),body:'Ficha de demostración.',mediaUrl:'https://media.example.invalid/'+i+'.mp4'}],
+  quiz:{id:'quiz-'+i,title:'Control '+(i+1),passPercent:100,questions:[{id:'q',prompt:'Elige la opción uno',options:['Uno','Dos'],correctIndex:0}]}
+ }));
+ const finalExam={id:'examen-20',title:'Examen final',passPercent:80,questionCount:4,questions:Array.from({length:12},(_,i)=>({
+  id:'final-'+i,prompt:'Pregunta '+(i+1),options:['Uno','Dos'],correctIndex:0
+ }))};
+ const saved=await call('/admin/course',{admin:true,data:{id,title:'Fixture QA: veinte capítulos',description:'Curso ficticio para verificar la operación.',published:true,priceCLP,modules,finalExam}}); assert.equal(saved.status,200,JSON.stringify(saved.data));
+ assert.equal((await call('/purchase',{data:person})).status,409,'no checkout before configuring transfer');
+ assert.equal((await call('/admin/transfer',{admin:true,data:transfer})).status,200);
+ const order=await call('/purchase',{data:person});
+ assert.equal(order.status,200);
+ assert.equal(order.data.studentUrl,undefined);
+ const payment=linkToken(order.data.paymentUrl);
+ const bank=await call('/pago-curso',{token:payment});
+ assert.equal(bank.status,200);
+ assert.ok(!JSON.stringify(bank.data).includes(person.email));
+ const orderId=state().purchases[0].id;
+ assert.equal((await call('/admin/confirm-course',{admin:true,data:{id:orderId,receivedCLP:priceCLP-1}})).status,400);
+ assert.equal((await call('/admin/confirm-course',{data:{id:orderId,receivedCLP:priceCLP}})).status,401);
+ const access=await call('/admin/confirm-course',{admin:true,data:{id:orderId,receivedCLP:priceCLP}});
+ assert.equal(access.status,200);
+ const bearer=linkToken(access.data.studentUrl);
+ const step=(path,data)=>call('/learner'+path,{bearer,data});
+ const read=()=>step('');
+ const current=await read();
+ assert.equal(current.data.course.modules.length,20);
+ assert.equal(current.data.course.modules[19].lessons[0].mediaUrl,undefined);
+ assert.notEqual((await step('/quiz',{quizId:'quiz-0',answers:{q:0}})).status,200);
+ for(let i=0;i<20;i++){
+  assert.notEqual((await step('/exam-start',{})).status,200,'final locked until all twenty pass');
+  assert.equal((await step('/lesson',{lessonId:'video-'+i})).status,200);
+  const result=await step('/quiz',{quizId:'quiz-'+i,answers:{q:0}});
+  assert.equal(result.data.result.passed,true);
+ }
+ const draws=new Set();
+ for(let i=0;i<3;i++){
+  const {data:{attempt}}=await step('/exam-start',{});
+  assert.equal(attempt.questions.length,4);
+  assert.ok(!JSON.stringify(attempt).includes('correctIndex'));
+  draws.add(attempt.questions.map(q=>q.id).sort().join(','));
+  const response=await step('/quiz',{quizId:finalExam.id,attemptId:attempt.attemptId,answers:Object.fromEntries(attempt.questions.map(q=>[q.id,1]))});
+  assert.equal(response.data.result.passed,false);
+  assert.equal(response.data.course.certificate,null);
+ }
+ assert.equal(draws.size,3);
+ assert.notEqual((await step('/exam-start',{})).status,200);
+ assert.equal((await call('/admin/reset-exam',{admin:true,data:{id:orderId}})).status,200);
+ const {data:{attempt}}=await step('/exam-start',{});
+ const pass=await step('/quiz',{quizId:finalExam.id,attemptId:attempt.attemptId,answers:Object.fromEntries(attempt.questions.map(q=>[q.id,0]))});
+ assert.equal(pass.data.result.passed,true);
+ const diploma=pass.data.course.certificate;
+ assert.equal(diploma.displayName,person.name);
+ assert.equal((await call('/learner',{bearer:payment})).status,401);
+ const verify=await call('/verify',{certificate:diploma.serial});
+ assert.equal(verify.status,200);
+ assert.equal(verify.data.demo,false);
+ assert.deepEqual(Object.keys(verify.data.certificate).sort(),['courseTitle','issuedAt','status']);
+ assert.equal(verify.data.certificate.status,'valid');
+ assert.ok(!JSON.stringify(verify.data).includes(person.name));
+ assert.equal((await call('/admin/revoke-certificate',{admin:true,data:{id:orderId}})).status,200);
+ assert.equal((await call('/verify',{certificate:diploma.serial})).data.certificate.status,'revoked');
+});
