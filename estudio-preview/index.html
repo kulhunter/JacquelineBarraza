@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#12100e">
 <title>Jacqueline Barraza | Microblading en Providencia</title>
 <link rel="stylesheet" href="estudio.css">
+<script src="consulta.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -67,8 +68,40 @@
     <li><span>2</span><div><h3>Confirma valor y disponibilidad</h3><p>Pregunta qué incluye la sesión, si corresponde retoque y cómo funciona el abono.</p></div></li>
     <li><span>3</span><div><h3>Recibe la confirmación del estudio</h3><p>La hora se confirma cuando el estudio revisa el abono. Este sitio de revisión no pide datos ni procesa pagos.</p></div></li>
   </ol>
-  <a class="button dark" href="https://wa.me/56997849550" rel="noreferrer">Abrir WhatsApp del estudio <span class="arrow" aria-hidden="true"></span></a>
-  <p class="contact-note">El enlace abre el canal de contacto. No envía un mensaje ni reserva una hora.</p>
+  <div class="consultation" aria-labelledby="consultation-title">
+    <div>
+      <p class="eyebrow"><span></span> CONSULTA DIRECTA</p>
+      <h3 id="consultation-title">Prepara tu consulta.</h3>
+      <p>Elige ciudad y técnica, o pide orientación. Puedes editar el mensaje antes de enviarlo en WhatsApp.</p>
+    </div>
+    <div id="consultation-controls" class="consultation-controls" hidden>
+      <fieldset>
+        <legend>¿Dónde quieres atenderte?</legend>
+        <label class="pick"><input type="radio" name="city" value="providencia" checked> Providencia</label>
+        <label class="pick"><input type="radio" name="city" value="antofagasta"> Antofagasta</label>
+      </fieldset>
+      <p class="city-note" id="city-note">Santiago · cerca del metro Pedro de Valdivia.</p>
+      <label for="consultation-service">¿Qué te interesa?</label>
+      <select id="consultation-service">
+        <option value="orientacion">No sé: quiero orientación</option>
+        <optgroup label="Cejas">
+          <option value="microblading">Microblading</option>
+          <option value="hairstrokes">Hair Strokes</option>
+          <option value="latinbrows">LatinBrows</option>
+          <option value="spa">Spa y diseño de cejas</option>
+        </optgroup>
+        <optgroup label="Ojos y labios">
+          <option value="ojos">Delineado de ojos</option>
+          <option value="labios">Micropigmentación de labios</option>
+        </optgroup>
+      </select>
+      <details><summary>Ver el mensaje que se abrirá</summary><p id="consultation-message"></p></details>
+    </div>
+    <div class="contact-action">
+      <a class="button dark" id="consultation-link" href="https://wa.me/56997849550" rel="noreferrer">Abrir WhatsApp del estudio <span class="arrow" aria-hidden="true"></span></a>
+      <p class="contact-note" id="contact-note">No se envía ningún mensaje automáticamente ni se reserva una hora.</p>
+    </div>
+  </div>
 </section>
 </main>
 <footer class="footer"><div class="wrap"><span>JACQUELINE BARRAZA</span><nav aria-label="Enlaces del estudio"><a href="../prueba/academia/">Academia</a><a href="../prueba/codigos-de-validacion/">Validar un código</a></nav><small>Propuesta de revisión</small></div></footer>
