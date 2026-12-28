@@ -1,31 +1,27 @@
-'use strict';
-(() => {
-  const controls = document.getElementById('consultation-controls');
-  const link = document.getElementById('consultation-link');
-  const service = document.getElementById('consultation-service');
-  const note = document.getElementById('city-note');
-  const preview = document.getElementById('consultation-message');
-  if (!controls || !link || !service || !note || !preview) return;
-  const publicContact = new URL(link.href);
-  const options = new Map([
-    ['microblading', 'microblading'], ['hairstrokes', 'Hair Strokes'], ['latinbrows', 'LatinBrows'],
-    ['spa', 'spa y diseño de cejas'], ['ojos', 'delineado de ojos'], ['labios', 'micropigmentación de labios'],
-  ]);
-  function update() {
-    const city = controls.querySelector('input[name="city"]:checked')?.value;
-    const antofagasta = city === 'antofagasta';
-    const technique = options.get(service.value);
-    const topic = technique ? 'Quisiera consultar por ' + technique + '.' : 'Quisiera orientación para elegir un servicio.';
-    const place = antofagasta ? '¿Tienen fecha para la próxima jornada en Antofagasta?' : '¿Cómo puedo pedir una evaluación en Providencia?';
-    const message = 'Hola, equipo de Jacqueline Barraza. ' + topic + ' ' + place;
-    note.textContent = antofagasta ? 'Atención por jornadas. Consulta por la próxima fecha.' : 'Santiago · cerca del metro Pedro de Valdivia.';
-    preview.textContent = message;
-    const url = new URL(publicContact);
-    url.searchParams.set('text', message);
+const form = document.querySelector('#consulta');
+if (form) {
+  const service = form.querySelector('select');
+  const link = form.querySelector('[data-send]');
+  const message = form.querySelector('[data-message]');
+  const cityNote = form.querySelector('[data-city-note]');
+  const params = new URLSearchParams(location.search);
+  const city = form.querySelector('input[value="antofagasta"]');
+  for (const option of service.options) if (option.value === params.get('servicio')) service.value = option.value;
+  if (params.get('ciudad') === 'antofagasta') city.checked = true;
+  const update = () => {
+    const north = city.checked;
+    const name = service.selectedOptions[0].textContent;
+    const visit = north ? 'Quisiera consultar por la próxima jornada en Antofagasta.' : 'Quisiera consultar por atención en Providencia.';
+    const interest = service.value === 'orientacion' ? 'Me gustaría que me orientaran para elegir el servicio.' : 'Me interesa ' + name + '.';
+    const text = 'Hola, Jacqueline. ' + visit + ' ' + interest + ' ¿Me podrían indicar disponibilidad, valor y cómo funciona el abono? Gracias.';
+    const url = new URL(link.getAttribute('href'));
+    url.searchParams.set('text', text);
     link.href = url.href;
-  }
-  controls.addEventListener('change', update);
-  window.addEventListener('pageshow', update);
+    message.textContent = text;
+    cityNote.textContent = north ? 'Antofagasta · Atención por jornadas. Consulta antes de organizar tu visita.' : 'Providencia · Cerca del Metro Pedro de Valdivia.';
+  };
+  form.addEventListener('change', update);
+  form.addEventListener('submit', event => event.preventDefault());
   update();
-  controls.hidden = false;
-})();
+  for (const element of form.querySelectorAll('[data-enhance]')) element.hidden = false;
+}
