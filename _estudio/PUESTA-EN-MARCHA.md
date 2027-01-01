@@ -4,6 +4,7 @@
 
 - GitHub Pages: https://kulhunter.github.io/JacquelineBarraza/prueba/ . Revisión sin indexación ni formularios reales. Las páginas son estáticas; no contienen la base, cuentas, videos pagados, claves de examen reales ni lógica de cobro.
 - Backend y portal funcional: ejecutar esta carpeta de forma local con Node 22+ y `npm ci`, `npm test`, `npm run local`. La consola proporciona un token efímero exclusivamente local. El entorno escucha solo en loopback, usa datos simulados, conserva un archivo ignorado en `.local/` y nunca envía mensajes. El ejemplo de curso de dos capítulos es solo un recorrido de prueba. Una publicación real exige 20 capítulos con un video/una prueba cada uno y un banco final mayor que su selección.
+- Probar el Worker local sin cuentas ni secretos: `npm run test:worker` ejecuta el emulador de Cloudflare con almacenamiento descartable. Verifica que la vitrina responde, las rutas administrativas exigen acceso y el estado inicial no acepta datos personales ni pagos. No verifica que Access ya esté configurado en una cuenta real.
 - Compilar sin publicar: `npm run check:worker`. La configuración versionada arranca con APIs públicas apagadas, sin URLs de Workers, sin secretos y sin datos reales.
 
 ## Partes del sistema
